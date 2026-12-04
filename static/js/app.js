@@ -1,15 +1,7 @@
 // app.js - frontend behaviour.
-//
-// JavaScript does NOT implement any history logic.
-// It only:
-//   1. sends the user's action to Flask with fetch(),
-//   2. receives the new state (JSON) calculated by Python,
-//   3. redraws the page from that state.
-//
-// All user-provided text (URLs, log messages) is shown with textContent,
-// never innerHTML, so a URL can never be run as HTML/JavaScript.
+// JavaScript sends actions to Flask and renders the state returned by Python.
+// It does not implement browser-history or tab-management logic.
 
-// ----- references to page elements -----
 const tabStrip = document.getElementById("tab-strip");
 const newTabBtn = document.getElementById("new-tab-btn");
 const navForm = document.getElementById("nav-form");
@@ -24,19 +16,13 @@ const backCountEl = document.getElementById("back-count");
 const forwardCountEl = document.getElementById("forward-count");
 const consistencyStatus = document.getElementById("consistency-status");
 const consistencyErrors = document.getElementById("consistency-errors");
-const backStackEl = document.getElementById("back-stack");
-const historyCurrentEl = document.getElementById("history-current");
-const forwardStackEl = document.getElementById("forward-stack");
 const logBody = document.getElementById("log-body");
 
 const BLANK_TEXT = "Blank tab - enter a URL to visit";
+const SVG_NS = "http://www.w3.org/2000/svg";
 
-// ----- talking to Flask -----
-
-// Send a request and redraw the page from the response.
-// method: "GET" or "POST"; body: a JS object, or undefined for no body.
 async function callApi(method, path, body) {
-    const options = { method: method, headers: {} };
+    const options = { method, headers: {} };
     if (body !== undefined) {
         options.headers["Content-Type"] = "application/json";
         options.body = JSON.stringify(body);
@@ -44,24 +30,17 @@ async function callApi(method, path, body) {
 
     let data;
     try {
-        const response = await fetch(path, options); // wait for the server
-        data = await response.json();                // wait for the JSON body
+        const response = await fetch(path, options);
+        data = await response.json();
     } catch (error) {
         showMessage("Could not reach the server. Is Flask running?", "error");
         return null;
     }
 
-    // Always redraw from the backend's state (even for errors).
-    if (data.state) {
-        render(data.state);
-    }
-    if (data.message && path !== "/api/state") {
-        showMessage(data.message, data.outcome);
-    }
+    if (data.state) render(data.state);
+    if (data.message && path !== "/api/state") showMessage(data.message, data.outcome);
     return data;
 }
-
-// ----- drawing the page -----
 
 function render(state) {
     const activeTab = state.tabs[state.active_tab_id];
@@ -70,15 +49,14 @@ function render(state) {
     renderHistory(activeTab);
     renderConsistency(state.consistency);
     renderLog(state.action_log);
+    renderInspector(state, activeTab);
 
-    // Disable Back/Forward when there is nowhere to go.
-    // (Python still checks this too - see go_back / go_forward.)
     backBtn.disabled = !(activeTab && activeTab.can_go_back);
     forwardBtn.disabled = !(activeTab && activeTab.can_go_forward);
 }
 
 function renderTabs(state) {
-    tabStrip.replaceChildren(); // remove old tab buttons
+    tabStrip.replaceChildren();
 
     for (const tabId of state.tab_order) {
         const tab = state.tabs[tabId];
@@ -86,19 +64,16 @@ function renderTabs(state) {
         button.type = "button";
         button.className = "tab";
         button.setAttribute("role", "tab");
+        button.setAttribute("aria-selected", String(tabId === state.active_tab_id));
 
         const host = tab.current_page ? shortName(tab.current_page) : null;
         button.title = tab.current_page || "Blank tab";
 
-        // Small round "icon" with the first letter of the site (dashed circle if blank).
         const icon = document.createElement("span");
         icon.className = "tab-icon";
         icon.setAttribute("aria-hidden", "true");
-        if (host) {
-            icon.textContent = host.replace(/^www\./, "").charAt(0).toUpperCase();
-        } else {
-            button.classList.add("blank");
-        }
+        icon.textContent = host ? host.replace(/^www\./, "").charAt(0).toUpperCase() : "·";
+        if (!host) button.classList.add("blank");
 
         const title = document.createElement("span");
         title.className = "tab-title";
@@ -109,21 +84,9 @@ function renderTabs(state) {
         idLabel.textContent = tabId;
 
         button.append(icon, title, idLabel);
+        if (tabId === state.active_tab_id) button.classList.add("active");
+        button.addEventListener("click", () => callApi("POST", "/api/tabs/switch", { tab_id: tabId }));
 
-        if (tabId === state.active_tab_id) {
-            button.classList.add("active");
-            button.setAttribute("aria-selected", "true");
-        } else {
-            button.setAttribute("aria-selected", "false");
-        }
-
-        button.addEventListener("click", () => {
-            callApi("POST", "/api/tabs/switch", { tab_id: tabId });
-        });
-
-        // The × button. A <button> may not be placed INSIDE another <button>,
-        // so the tab button and the close button sit side by side in a wrapper.
-        // Because they are siblings, clicking × never reaches the tab's switch handler.
         const closeBtn = document.createElement("button");
         closeBtn.type = "button";
         closeBtn.className = "tab-close";
@@ -131,9 +94,7 @@ function renderTabs(state) {
         closeBtn.setAttribute("aria-label", "Close " + tabId);
         closeBtn.textContent = "×";
         closeBtn.addEventListener("click", (event) => {
-            event.stopPropagation(); // extra safety: never treat this as a tab switch
-            // Python decides everything: which tab is removed, which becomes active,
-            // and whether the close is allowed at all (the last tab cannot be closed).
+            event.stopPropagation();
             callApi("POST", "/api/tabs/close", { tab_id: tabId });
         });
 
@@ -148,8 +109,8 @@ function renderTabs(state) {
 function renderCurrentPage(state, activeTab) {
     activeTabLabel.textContent = "Showing " + state.active_tab_id;
     if (activeTab && activeTab.current_page) {
-        currentHostEl.textContent = shortName(activeTab.current_page); // big site name
-        currentPageEl.textContent = activeTab.current_page;            // full URL below
+        currentHostEl.textContent = shortName(activeTab.current_page);
+        currentPageEl.textContent = activeTab.current_page;
         currentPageEl.classList.remove("blank");
     } else {
         currentHostEl.textContent = "";
@@ -161,51 +122,45 @@ function renderCurrentPage(state, activeTab) {
 function renderHistory(activeTab) {
     const backStack = activeTab ? activeTab.back_stack : [];
     const forwardStack = activeTab ? activeTab.forward_stack : [];
-    fillStackList(backStackEl, backStack);
-    fillStackList(forwardStackEl, forwardStack);
+    fillStackList(document.getElementById("back-stack"), backStack, "back");
+    fillStackList(document.getElementById("forward-stack"), forwardStack, "forward");
     backCountEl.textContent = String(backStack.length);
     forwardCountEl.textContent = String(forwardStack.length);
 
+    const historyCurrent = document.getElementById("history-current");
     if (activeTab && activeTab.current_page) {
-        historyCurrentEl.textContent = activeTab.current_page;
-        historyCurrentEl.classList.remove("blank");
+        historyCurrent.textContent = activeTab.current_page;
+        historyCurrent.classList.remove("blank");
     } else {
-        historyCurrentEl.textContent = "None (blank tab)";
-        historyCurrentEl.classList.add("blank");
+        historyCurrent.textContent = "None (blank tab)";
+        historyCurrent.classList.add("blank");
     }
 }
 
-// Add the stack items in the same order Python stores them (index 0 = bottom).
-// The CSS (flex-direction: column-reverse) then draws the last item - the top -
-// at the top of the pile, so the picture matches LIFO.
-function fillStackList(listEl, items) {
+function fillStackList(listEl, items, direction) {
     listEl.replaceChildren();
     if (items.length === 0) {
         const li = document.createElement("li");
         li.className = "empty-note";
-        li.textContent = "Empty";
+        li.textContent = "EMPTY STACK";
         listEl.appendChild(li);
         return;
     }
     items.forEach((url, index) => {
         const li = document.createElement("li");
         li.className = "stack-item";
-
         const indexEl = document.createElement("span");
         indexEl.className = "index";
-        indexEl.textContent = "[" + index + "]"; // Python list index
-        li.appendChild(indexEl);
-
+        indexEl.textContent = "#" + (index + 1);
         const urlEl = document.createElement("span");
         urlEl.className = "url";
-        urlEl.textContent = url;
-        li.appendChild(urlEl);
-
+        urlEl.textContent = shortName(url);
+        li.append(indexEl, urlEl);
         if (index === items.length - 1) {
             li.classList.add("top");
             const badge = document.createElement("span");
             badge.className = "top-badge";
-            badge.textContent = "top";
+            badge.textContent = "TOP";
             li.appendChild(badge);
         }
         listEl.appendChild(li);
@@ -214,14 +169,19 @@ function fillStackList(listEl, items) {
 
 function renderConsistency(consistency) {
     consistencyErrors.replaceChildren();
+    const topStatus = document.getElementById("top-consistency");
     if (consistency.ok) {
-        consistencyStatus.textContent = "✔ Consistent";
+        consistencyStatus.textContent = "✓ CONSISTENT";
         consistencyStatus.title = "All invariants hold";
         consistencyStatus.className = "status status-ok";
+        topStatus.innerHTML = '<span class="pill-dot"></span>CONSISTENT';
+        topStatus.className = "top-pill";
     } else {
-        consistencyStatus.textContent = "⚠ Inconsistent";
-        consistencyStatus.title = "";
+        consistencyStatus.textContent = "⚠ INCONSISTENT";
+        consistencyStatus.title = "The engine detected a state invariant violation";
         consistencyStatus.className = "status status-bad";
+        topStatus.innerHTML = '<span class="pill-dot"></span>INCONSISTENT';
+        topStatus.className = "top-pill status-bad";
         for (const err of consistency.errors) {
             const li = document.createElement("li");
             li.textContent = err;
@@ -230,16 +190,85 @@ function renderConsistency(consistency) {
     }
 }
 
+function renderInspector(state, activeTab) {
+    document.getElementById("inspector-tab-count").textContent = String(state.tab_order.length);
+    document.getElementById("inspector-active-tab").textContent = state.active_tab_id;
+    document.getElementById("inspector-current-page").textContent =
+        activeTab && activeTab.current_page ? shortName(activeTab.current_page) : "Blank";
+    document.getElementById("inspector-back-count").textContent = String(activeTab ? activeTab.back_stack.length : 0);
+    document.getElementById("inspector-forward-count").textContent = String(activeTab ? activeTab.forward_stack.length : 0);
+    renderTabMap(state);
+}
+
+// A compact visual overview of tab order. The diagram is illustrative;
+// the actual tab registry is the Python dictionary + tab_order list.
+function renderTabMap(state) {
+    const container = document.getElementById("tab-map");
+    container.replaceChildren();
+
+    const ids = state.tab_order;
+    if (!ids.length) return;
+
+    const width = 280;
+    const height = 174;
+    const cx = width / 2;
+    const cy = height / 2;
+    const rx = ids.length === 1 ? 0 : 91;
+    const ry = ids.length === 1 ? 0 : 58;
+    const visibleIds = ids.length > 7 ? ids.slice(0, 6) : ids;
+    const showMore = ids.length > 7;
+    const plottedIds = showMore ? [...visibleIds, "__more__"] : visibleIds;
+    const positions = plottedIds.map((id, index) => {
+        const angle = -Math.PI / 2 + (Math.PI * 2 * index / plottedIds.length);
+        return plottedIds.length === 1
+            ? { x: cx, y: cy, id }
+            : { x: cx + Math.cos(angle) * rx, y: cy + Math.sin(angle) * ry, id };
+    });
+
+    if (plottedIds.length > 1) {
+        const svg = document.createElementNS(SVG_NS, "svg");
+        svg.setAttribute("viewBox", "0 0 280 174");
+        svg.setAttribute("class", "map-lines");
+        svg.setAttribute("aria-hidden", "true");
+        positions.forEach((point, index) => {
+            const next = positions[(index + 1) % positions.length];
+            const path = document.createElementNS(SVG_NS, "path");
+            path.setAttribute("d", `M ${point.x} ${point.y} L ${next.x} ${next.y}`);
+            path.setAttribute("stroke-dasharray", "4 5");
+            svg.appendChild(path);
+        });
+        container.appendChild(svg);
+        const ring = document.createElement("div");
+        ring.className = "map-ring";
+        container.appendChild(ring);
+    }
+
+    positions.forEach((point) => {
+        const node = document.createElement("div");
+        node.className = "map-node";
+        node.style.left = (point.x / width * 100) + "%";
+        node.style.top = (point.y / height * 100) + "%";
+        const label = document.createElement("span");
+        if (point.id === "__more__") {
+            label.textContent = "+" + (ids.length - 6);
+            node.title = (ids.length - 6) + " more tabs";
+        } else {
+            label.textContent = point.id;
+            node.title = point.id + (point.id === state.active_tab_id ? " · active" : "");
+            if (point.id === state.active_tab_id) node.classList.add("active");
+        }
+        node.appendChild(label);
+        container.appendChild(node);
+    });
+}
+
 function renderLog(actionLog) {
     logBody.replaceChildren();
-    // Newest first, so the latest action is always visible at the top.
     for (let i = actionLog.length - 1; i >= 0; i--) {
         const entry = actionLog[i];
         const row = document.createElement("tr");
-
         addCell(row, String(entry.sequence));
 
-        // Action name as a coloured label (colour depends on the action type).
         const actionCell = addCell(row, "");
         const badge = document.createElement("span");
         badge.className = "badge badge-" + entry.action;
@@ -255,7 +284,6 @@ function renderLog(actionLog) {
             ? "Passed"
             : "Failed: " + entry.consistency_errors.join("; ");
         addCell(row, consistencyText, entry.consistency_ok ? "yes" : "no");
-
         logBody.appendChild(row);
     }
     if (actionLog.length === 0) {
@@ -269,48 +297,40 @@ function renderLog(actionLog) {
 
 function addCell(row, text, className) {
     const td = document.createElement("td");
-    td.textContent = text; // safe: text, not HTML
-    if (className) {
-        td.className = className;
-    }
+    td.textContent = text;
+    if (className) td.className = className;
     row.appendChild(td);
     return td;
 }
 
-// "https://www.github.com/x" -> "www.github.com" (for short tab labels)
 function shortName(url) {
-    try {
-        return new URL(url).host;
-    } catch (error) {
-        return url;
-    }
+    try { return new URL(url).host; }
+    catch (error) { return url; }
 }
 
 function showMessage(text, outcome) {
     messageEl.textContent = text;
-    if (outcome === "success") {
-        messageEl.className = "message msg-success";
-    } else if (outcome === "boundary") {
-        messageEl.className = "message msg-boundary";
-    } else {
-        messageEl.className = "message msg-error";
-    }
+    if (outcome === "success") messageEl.className = "message msg-success";
+    else if (outcome === "boundary") messageEl.className = "message msg-boundary";
+    else messageEl.className = "message msg-error";
 }
 
-// ----- event listeners -----
-
-// Submitting the form covers both the Visit button and pressing Enter.
 navForm.addEventListener("submit", async (event) => {
-    event.preventDefault(); // stop the browser from reloading the page
+    event.preventDefault();
     const data = await callApi("POST", "/api/visit", { url: urlInput.value });
-    if (data && data.ok) {
-        urlInput.value = ""; // clear the box after a successful visit
-    }
+    if (data && data.ok) urlInput.value = "";
 });
 
 backBtn.addEventListener("click", () => callApi("POST", "/api/back"));
 forwardBtn.addEventListener("click", () => callApi("POST", "/api/forward"));
 newTabBtn.addEventListener("click", () => callApi("POST", "/api/tabs"));
 
-// Load the current state when the page first opens (or is refreshed).
+// Sidebar links simply navigate to sections already present on this page.
+document.querySelectorAll(".side-link").forEach((link) => {
+    link.addEventListener("click", () => {
+        document.querySelectorAll(".side-link").forEach((item) => item.classList.remove("active"));
+        link.classList.add("active");
+    });
+});
+
 callApi("GET", "/api/state");
