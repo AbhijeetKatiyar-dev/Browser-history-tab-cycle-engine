@@ -102,11 +102,8 @@ function renderTabs(state) {
         wrapper.className = "tab-wrap";
         wrapper.setAttribute("role", "presentation");
         wrapper.append(button, closeBtn);
-        tabStrip.insertBefore(wrapper, newTabBtn);
+        tabStrip.appendChild(wrapper);
     }
-
-    // Keep the new-tab control immediately after the last open tab, like a desktop browser.
-    tabStrip.appendChild(newTabBtn);
 }
 
 function renderCurrentPage(state, activeTab) {
