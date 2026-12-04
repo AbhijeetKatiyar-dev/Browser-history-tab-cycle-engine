@@ -174,13 +174,19 @@ function renderConsistency(consistency) {
         consistencyStatus.textContent = "✓ CONSISTENT";
         consistencyStatus.title = "All invariants hold";
         consistencyStatus.className = "status status-ok";
-        topStatus.innerHTML = '<span class="pill-dot"></span>CONSISTENT';
+        topStatus.replaceChildren();
+        const dot = document.createElement("span");
+        dot.className = "pill-dot";
+        topStatus.append(dot, document.createTextNode("CONSISTENT"));
         topStatus.className = "top-pill";
     } else {
         consistencyStatus.textContent = "⚠ INCONSISTENT";
         consistencyStatus.title = "The engine detected a state invariant violation";
         consistencyStatus.className = "status status-bad";
-        topStatus.innerHTML = '<span class="pill-dot"></span>INCONSISTENT';
+        topStatus.replaceChildren();
+        const dot = document.createElement("span");
+        dot.className = "pill-dot";
+        topStatus.append(dot, document.createTextNode("INCONSISTENT"));
         topStatus.className = "top-pill status-bad";
         for (const err of consistency.errors) {
             const li = document.createElement("li");
