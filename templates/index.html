@@ -3,106 +3,177 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Browser History and Tab Cycle Engine</title>
-    <!-- url_for('static', ...) builds the correct path to files in the static/ folder -->
+    <meta name="theme-color" content="#080a10">
+    <title>Cycle Engine — Browser Simulator</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
-    <header class="app-header">
-        <h1>Browser History and Tab Cycle Engine</h1>
-        <p class="subtitle">A simulation of browser tabs and navigation history.</p>
-        <p class="sim-note">Simulation only: URLs are stored in this app; websites are not loaded.</p>
-    </header>
+    <div class="app-shell">
+        <aside class="sidebar">
+            <a class="brand" href="/" aria-label="Cycle Engine home">
+                <span class="brand-mark">C</span>
+                <span class="brand-name">cycle<span>engine</span></span>
+            </a>
 
-    <main class="app-main">
-        <!-- The browser "window": tabs, toolbar, page view and history -->
-        <div class="window">
+            <div class="sidebar-section">
+                <p class="sidebar-label">WORKSPACE</p>
+                <a class="side-link active" href="#browser-window"><span class="side-icon">▣</span>Browser simulator</a>
+                <a class="side-link" href="#history-panel"><span class="side-icon">◫</span>Navigation stacks</a>
+                <a class="side-link" href="#action-log"><span class="side-icon">⌁</span>Action log</a>
+            </div>
 
-            <!-- Tab strip: one button per tab is added here by app.js -->
-            <section class="tab-bar" aria-label="Tabs">
-                <div id="tab-strip" class="tab-strip" role="tablist"></div>
-                <button type="button" id="new-tab-btn" class="new-tab-btn" title="Open a new blank tab">
-                    <span aria-hidden="true">+</span> New tab
-                </button>
-            </section>
+            <div class="sidebar-section">
+                <p class="sidebar-label">ENGINE</p>
+                <a class="side-link" href="#consistency-panel"><span class="side-icon">◎</span>Consistency check</a>
+                <a class="side-link" href="#tab-map-panel"><span class="side-icon">◇</span>Tab structure</a>
+            </div>
 
-            <!-- Address / navigation bar.
-                 No "required" attribute: an empty Visit must reach Python so it can be rejected and logged. -->
-            <form id="nav-form" class="toolbar" novalidate>
-                <button type="button" id="back-btn" class="nav-btn nav-back" title="Back">
-                    <span aria-hidden="true">&larr;</span> Back
-                </button>
-                <button type="button" id="forward-btn" class="nav-btn nav-forward" title="Forward">
-                    Forward <span aria-hidden="true">&rarr;</span>
-                </button>
-                <div class="address">
-                    <label for="url-input" class="visually-hidden">URL</label>
-                    <input type="text" id="url-input" placeholder="Type a URL, e.g. github.com" autocomplete="off" spellcheck="false">
+            <div class="sidebar-bottom">
+                <div class="sidebar-status"><span class="pulse-dot"></span><span>ENGINE READY</span></div>
+                <p>Python-powered browser state simulation</p>
+                <span class="version-label">FLASK API <i>·</i> IN-MEMORY</span>
+            </div>
+        </aside>
+
+        <div class="main-shell">
+            <header class="topbar">
+                <div class="topbar-context"><span>WORKSPACE</span><b>/</b> Browser simulator</div>
+                <div class="topbar-meta">
+                    <span class="top-pill" id="top-consistency"><span class="pill-dot"></span>CHECKING</span>
+                    <span class="top-pill subtle-pill"><span class="pill-dot blue-dot"></span>IN-MEMORY SESSION</span>
                 </div>
-                <button type="submit" id="visit-btn" class="visit-btn">Visit</button>
-            </form>
+            </header>
 
-            <p id="message" class="message" aria-live="polite"></p>
+            <main class="content">
+                <header class="app-header">
+                    <div>
+                        <p class="eyebrow">INTERACTIVE SYSTEMS LAB <span> / 01</span></p>
+                        <h1>Browser Simulator</h1>
+                        <p class="subtitle">Explore tab switching and browser history, one engine action at a time.</p>
+                    </div>
+                    <div class="mode-pill"><span class="mode-dot"></span>MODELED BROWSER <i>·</i> NO LIVE PAGES</div>
+                </header>
 
-            <!-- What the active tab is "showing" -->
-            <section class="viewport">
-                <div class="page-view">
-                    <p class="page-tab-label" id="active-tab-label"></p>
-                    <p id="current-host" class="current-host"></p>
-                    <p id="current-page" class="current-page"></p>
-                </div>
-                <div class="health">
-                    <h2>Consistency check</h2>
-                    <p id="consistency-status" class="status"></p>
-                    <ul id="consistency-errors" class="error-list"></ul>
-                </div>
-            </section>
+                <div class="workspace-grid">
+                    <div class="primary-column">
+                        <section class="window" id="browser-window" aria-label="Browser simulation window">
+                            <div class="browser-topline">
+                                <div class="window-controls" aria-hidden="true"><span></span><span></span><span></span></div>
+                                <span class="browser-caption">BROWSER SESSION <i>/</i> ACTIVE WINDOW</span>
+                                <span class="session-indicator"><span></span>SIMULATION</span>
+                            </div>
 
-            <!-- History of the active tab, drawn as two physical stacks -->
-            <section class="history" aria-label="Current tab history">
-                <div class="pile pile-back">
-                    <h2>Back stack <span id="back-count" class="count"></span></h2>
-                    <ol id="back-stack" class="stack-list"></ol>
-                    <p class="pile-hint">Back takes the top page</p>
+                            <section class="tab-bar" aria-label="Tabs">
+                                <div class="tab-strip" id="tab-strip" role="tablist"></div>
+                                <button type="button" id="new-tab-btn" class="new-tab-btn" title="Open a new blank tab"><span aria-hidden="true">+</span></button>
+                            </section>
+
+                            <form id="nav-form" class="toolbar" novalidate>
+                                <button type="button" id="back-btn" class="nav-btn nav-back" title="Back" aria-label="Go back">←</button>
+                                <button type="button" id="forward-btn" class="nav-btn nav-forward" title="Forward" aria-label="Go forward">→</button>
+                                <div class="address">
+                                    <span class="address-lock" aria-hidden="true">◈</span>
+                                    <label for="url-input" class="visually-hidden">URL</label>
+                                    <input type="text" id="url-input" placeholder="Enter a URL · e.g. github.com" autocomplete="off" spellcheck="false">
+                                    <span class="address-hint">URL</span>
+                                </div>
+                                <button type="submit" id="visit-btn" class="visit-btn">Visit <span>↵</span></button>
+                            </form>
+
+                            <p id="message" class="message" aria-live="polite"></p>
+
+                            <section class="viewport">
+                                <div class="page-view">
+                                    <div class="page-meta"><span class="page-meta-icon">◉</span><span id="active-tab-label">Showing tab-1</span><span class="meta-divider">/</span><span>MODELED PAGE</span></div>
+                                    <div class="page-content">
+                                        <div class="page-kicker">CURRENT DESTINATION</div>
+                                        <p id="current-host" class="current-host"></p>
+                                        <p id="current-page" class="current-page blank">Blank tab - enter a URL to visit</p>
+                                        <div class="page-skeleton" aria-hidden="true">
+                                            <span class="skeleton-line line-wide"></span>
+                                            <span class="skeleton-line line-medium"></span>
+                                            <span class="skeleton-line line-long"></span>
+                                        </div>
+                                        <p class="simulation-note"><span>ⓘ</span> This is a state preview. Websites are not fetched or embedded.</p>
+                                    </div>
+                                </div>
+                            </section>
+                        </section>
+
+                        <section class="history panel" id="history-panel" aria-label="Current tab navigation history">
+                            <div class="panel-heading">
+                                <div><p class="eyebrow">STATE VISUALIZATION</p><h2>Navigation stacks</h2></div>
+                                <span class="complexity-tag">LIST STACKS <i>·</i> LIFO</span>
+                            </div>
+                            <div class="history-grid">
+                                <div class="pile pile-back">
+                                    <div class="stack-heading"><span class="stack-mark back-mark">B</span><h3>Back stack</h3><span id="back-count" class="count">0</span></div>
+                                    <ol id="back-stack" class="stack-list"></ol>
+                                    <p class="pile-hint">Previous pages <span>·</span> pop from top</p>
+                                </div>
+                                <div class="here">
+                                    <span class="current-label">CURRENT PAGE</span>
+                                    <p id="history-current" class="history-current blank">None (blank tab)</p>
+                                    <span class="current-connector"></span>
+                                </div>
+                                <div class="pile pile-forward">
+                                    <div class="stack-heading"><span class="stack-mark forward-mark">F</span><h3>Forward stack</h3><span id="forward-count" class="count">0</span></div>
+                                    <ol id="forward-stack" class="stack-list"></ol>
+                                    <p class="pile-hint">Pages ahead <span>·</span> pop from top</p>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+
+                    <aside class="inspector-column">
+                        <section class="panel inspector-card" id="tab-map-panel">
+                            <div class="panel-heading compact-heading">
+                                <div><p class="eyebrow">STRUCTURE</p><h2>Tab overview</h2></div>
+                                <span class="panel-icon">⌘</span>
+                            </div>
+                            <div class="tab-map-wrap">
+                                <div id="tab-map" class="tab-map" aria-label="Visual map of open tabs"></div>
+                                <div class="map-caption"><span>OPEN TABS</span><strong id="inspector-tab-count">1</strong></div>
+                            </div>
+                            <div class="map-legend"><span><i class="legend-active"></i>Active tab</span><span><i class="legend-idle"></i>Other tabs</span></div>
+                            <div class="inspector-divider"></div>
+                            <div class="detail-row"><span>Active tab</span><strong id="inspector-active-tab">tab-1</strong></div>
+                            <div class="detail-row"><span>Current page</span><strong id="inspector-current-page">Blank</strong></div>
+                        </section>
+
+                        <section class="panel inspector-card validation-card" id="consistency-panel">
+                            <div class="panel-heading compact-heading">
+                                <div><p class="eyebrow">ENGINE HEALTH</p><h2>Live validation</h2></div>
+                                <span class="validation-shield">✓</span>
+                            </div>
+                            <p id="consistency-status" class="status status-ok">Checking…</p>
+                            <ul id="consistency-errors" class="error-list"></ul>
+                            <div class="inspector-divider"></div>
+                            <div class="detail-row"><span>Back entries</span><strong id="inspector-back-count">0</strong></div>
+                            <div class="detail-row"><span>Forward entries</span><strong id="inspector-forward-count">0</strong></div>
+                            <div class="validation-foot"><span class="pulse-dot"></span>Invariant checks run after every action</div>
+                        </section>
+                    </aside>
                 </div>
 
-                <div class="here">
-                    <h2>Current page</h2>
-                    <p id="history-current" class="history-current"></p>
-                </div>
+                <section class="log-panel panel" id="action-log">
+                    <div class="log-head">
+                        <div><p class="eyebrow">TRACE / ACTIVITY</p><h2>Action log</h2></div>
+                        <p class="log-note">Every attempt is recorded <span>·</span> newest first</p>
+                    </div>
+                    <div class="log-wrapper">
+                        <table class="log-table">
+                            <thead><tr><th>#</th><th>Action</th><th>Tab</th><th>Input</th><th>Result</th><th>Success</th><th>Consistency</th></tr></thead>
+                            <tbody id="log-body"></tbody>
+                        </table>
+                    </div>
+                    <div class="log-foot"><span><i class="pulse-dot"></i> EVENT TRACE</span><span>Sequence order <b>↑</b> newest first</span></div>
+                </section>
 
-                <div class="pile pile-forward">
-                    <h2>Forward stack <span id="forward-count" class="count"></span></h2>
-                    <ol id="forward-stack" class="stack-list"></ol>
-                    <p class="pile-hint">Forward takes the top page</p>
-                </div>
-            </section>
+                <footer class="page-footer"><span> CYCLE ENGINE <i>·</i> BROWSER HISTORY SIMULATION</span><span>POWERED BY PYTHON + FLASK</span></footer>
+            </main>
         </div>
-
-        <section class="log-panel">
-            <div class="log-head">
-                <h2>Action log</h2>
-                <p class="log-note">Every attempt, newest first. Consistency is checked after each one.</p>
-            </div>
-            <div class="log-wrapper">
-                <table class="log-table">
-                    <thead>
-                        <tr>
-                            <th>#</th>
-                            <th>Action</th>
-                            <th>Tab</th>
-                            <th>Input</th>
-                            <th>Result</th>
-                            <th>Success</th>
-                            <th>Consistency</th>
-                        </tr>
-                    </thead>
-                    <tbody id="log-body"></tbody>
-                </table>
-            </div>
-        </section>
-    </main>
-
+    </div>
     <script src="{{ url_for('static', filename='js/app.js') }}"></script>
 </body>
 </html>
