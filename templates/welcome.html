@@ -128,6 +128,42 @@ h1{font-size:clamp(56px,5.6vw,82px);line-height:1.04;letter-spacing:-5px}
  .fc2{left:2%}
 }
 
+
+/* Micro-content inside the 3D browser's individual screen sections */
+.tile-copy{position:absolute;z-index:2;inset:13px 14px;display:flex;flex-direction:column;align-items:flex-start;color:#e9f3ff;min-width:0}
+.tile-kicker,.metric-label{color:#81e9ff;font:7px 'DM Mono',monospace;letter-spacing:1px;white-space:nowrap}
+.tile-heading{margin-top:7px;color:#edf4ff;font:700 clamp(9px,1vw,13px) Manrope,system-ui,sans-serif;letter-spacing:-.2px;line-height:1.2}
+.tile-caption{margin-top:5px;color:#9aaed1;font:7px 'DM Mono',monospace;letter-spacing:.15px}
+.history-lines{display:flex;flex-direction:column;gap:5px;width:72%;margin-top:12px}
+.history-lines i{height:3px;border-radius:5px;background:linear-gradient(90deg,rgba(130,216,255,.48),rgba(130,216,255,.08));display:block}
+.history-lines i:nth-child(2){width:78%}.history-lines i:nth-child(3){width:58%}
+.tile-number{margin-top:auto;color:#8cefff;font:800 clamp(23px,3vw,37px) Manrope,sans-serif;line-height:1;text-shadow:0 0 14px rgba(104,239,255,.3)}
+.side-copy{inset:14px 12px}
+.side-copy .tile-heading{font-size:clamp(8px,.9vw,12px)}
+.side-copy .tile-caption{margin-top:5px}
+.bottom-copy{inset:7px 13px;flex-direction:row;align-items:center;gap:10px}
+.bottom-copy .tile-heading{margin:0;font-size:clamp(8px,.85vw,11px)}
+.bottom-copy .tile-kicker{font-size:6px}
+.mini-status{margin-left:auto;color:#81efc6;font:7px 'DM Mono',monospace;white-space:nowrap}
+.metric-tile{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:8px 9px}
+.metric-tile b{font:800 clamp(13px,1.6vw,20px) Manrope,sans-serif;color:#d9d2ff;line-height:1.1;margin-top:4px}
+.forward-metric b{color:#8cefff}
+.tile-main:before{z-index:0}
+@media(max-width:760px){
+ .tile-copy{inset:10px}
+ .tile-heading{font-size:10px}
+ .tile-caption{font-size:6px}
+ .bottom-copy{inset:6px 9px;gap:6px}
+ .mini-status{font-size:6px}
+ .metric-tile{padding:6px}
+}
+@media(max-width:420px){
+ .tile-kicker,.metric-label{font-size:6px}
+ .tile-heading{font-size:9px}
+ .tile-number{font-size:22px}
+ .bottom-copy .tile-heading{font-size:8px}
+ .bottom-copy .tile-kicker,.mini-status{font-size:5px}
+}
 </style>
 </head>
 <body>
@@ -155,7 +191,23 @@ h1{font-size:clamp(56px,5.6vw,82px);line-height:1.04;letter-spacing:-5px}
       <div class="layer back"></div><div class="layer mid"></div>
       <div class="layer front">
        <div class="mini-head"><i class="mini-dot"></i><i class="mini-dot"></i><i class="mini-dot"></i><div class="mini-address"></div></div>
-       <div class="mini-layout"><div class="tile tile-main"></div><div class="tile tile-side"></div><div class="tile tile-bottom"></div><div class="tile-pair"><div class="tile"></div><div class="tile"></div></div></div>
+       <div class="mini-layout">
+        <div class="tile tile-main">
+         <div class="tile-copy main-copy"><span class="tile-kicker">01 / HISTORY</span><strong class="tile-heading">Navigation history</strong><span class="tile-caption">Recently visited pages</span>
+          <div class="history-lines"><i></i><i></i><i></i></div>
+         </div>
+        </div>
+        <div class="tile tile-side">
+         <div class="tile-copy side-copy"><span class="tile-kicker">02 / WORKSPACE</span><strong class="tile-heading">Active tabs</strong><b class="tile-number">03</b><span class="tile-caption">sessions open</span></div>
+        </div>
+        <div class="tile tile-bottom">
+         <div class="tile-copy bottom-copy"><span class="tile-kicker">LIVE SESSION</span><strong class="tile-heading">State validation</strong><span class="mini-status">● CONSISTENT</span></div>
+        </div>
+        <div class="tile-pair">
+         <div class="tile metric-tile"><span class="metric-label">BACK</span><b>04</b></div>
+         <div class="tile metric-tile forward-metric"><span class="metric-label">FORWARD</span><b>02</b></div>
+        </div>
+       </div>
       </div>
      </div>
      <div class="float-card fc1">OPEN TABS<strong>03 ACTIVE</strong></div>
