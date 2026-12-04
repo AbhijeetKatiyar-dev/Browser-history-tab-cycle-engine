@@ -164,6 +164,47 @@ h1{font-size:clamp(56px,5.6vw,82px);line-height:1.04;letter-spacing:-5px}
  .bottom-copy .tile-heading{font-size:8px}
  .bottom-copy .tile-kicker,.mini-status{font-size:5px}
 }
+
+/* Put each label inside its matching screen panel */
+.tile-copy{inset:15px 16px}
+.main-copy .tile-kicker{font-size:8px;letter-spacing:1.2px}
+.main-copy .tile-heading{font-size:clamp(11px,1.05vw,15px);margin-top:8px}
+.main-copy .tile-caption{font-size:8px}
+.history-lines{margin-top:15px;gap:7px}
+.history-lines i{height:4px}
+.side-copy{inset:16px 14px}
+.side-copy .tile-kicker{font-size:8px}
+.side-copy .tile-heading{font-size:clamp(10px,1vw,14px);margin-top:10px;letter-spacing:.5px}
+.side-copy .tile-number{font-size:clamp(30px,3.4vw,44px);margin-top:auto}
+.side-copy .tile-caption{font-size:8px;letter-spacing:.8px}
+.bottom-copy{inset:8px 15px;gap:11px;flex-direction:row;align-items:center}
+.bottom-copy .tile-kicker{font-size:8px;letter-spacing:1px}
+.bottom-copy .tile-heading{font-size:clamp(10px,1vw,14px);margin:0 0 0 auto;color:#83f1cd}
+.metric-tile{align-items:center;justify-content:center}
+.metric-label{font-size:7px;letter-spacing:1px}
+.metric-tile b{font-size:clamp(14px,1.6vw,20px);margin-top:5px}
+.float-card{display:none}
+@media(max-width:760px){
+ .tile-copy{inset:10px}
+ .main-copy .tile-kicker,.side-copy .tile-kicker,.bottom-copy .tile-kicker{font-size:7px}
+ .main-copy .tile-heading{font-size:11px}
+ .side-copy .tile-heading{font-size:10px}
+ .side-copy .tile-number{font-size:27px}
+ .side-copy .tile-caption{font-size:7px}
+ .bottom-copy{inset:6px 9px;gap:7px}
+ .bottom-copy .tile-heading{font-size:10px}
+ .metric-label{font-size:6px}
+}
+@media(max-width:420px){
+ .main-copy .tile-kicker,.side-copy .tile-kicker,.bottom-copy .tile-kicker{font-size:6px}
+ .main-copy .tile-heading{font-size:9px}
+ .side-copy .tile-heading{font-size:9px}
+ .side-copy .tile-number{font-size:22px}
+ .side-copy .tile-caption{font-size:6px}
+ .bottom-copy .tile-kicker{font-size:5px}
+ .bottom-copy .tile-heading{font-size:8px}
+}
+
 </style>
 </head>
 <body>
@@ -198,10 +239,10 @@ h1{font-size:clamp(56px,5.6vw,82px);line-height:1.04;letter-spacing:-5px}
          </div>
         </div>
         <div class="tile tile-side">
-         <div class="tile-copy side-copy"><span class="tile-kicker">02 / WORKSPACE</span><strong class="tile-heading">Active tabs</strong><b class="tile-number">03</b><span class="tile-caption">sessions open</span></div>
+         <div class="tile-copy side-copy"><span class="tile-kicker">02 / WORKSPACE</span><strong class="tile-heading">OPEN TABS</strong><b class="tile-number">03</b><span class="tile-caption">ACTIVE SESSIONS</span></div>
         </div>
         <div class="tile tile-bottom">
-         <div class="tile-copy bottom-copy"><span class="tile-kicker">LIVE SESSION</span><strong class="tile-heading">State validation</strong><span class="mini-status">● CONSISTENT</span></div>
+         <div class="tile-copy bottom-copy"><span class="tile-kicker">HISTORY ENGINE</span><strong class="tile-heading">● READY</strong></div>
         </div>
         <div class="tile-pair">
          <div class="tile metric-tile"><span class="metric-label">BACK</span><b>04</b></div>
@@ -210,8 +251,6 @@ h1{font-size:clamp(56px,5.6vw,82px);line-height:1.04;letter-spacing:-5px}
        </div>
       </div>
      </div>
-     <div class="float-card fc1">OPEN TABS<strong>03 ACTIVE</strong></div>
-     <div class="float-card fc2">HISTORY ENGINE<strong>● READY</strong></div>
     </section>
    </div>
    <footer class="shell-footer"><span>TABPILOT · BROWSER HISTORY SIMULATOR</span><span>PYTHON + FLASK · IN-MEMORY SESSION</span></footer>
