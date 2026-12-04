@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Browser History and Tab Cycle Engine</title>
+    <!-- url_for('static', ...) builds the correct path to files in the static/ folder -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <header class="app-header">
+        <h1>Browser History and Tab Cycle Engine</h1>
+        <p class="subtitle">A simulation of browser tabs and navigation history.</p>
+        <p class="sim-note">Simulation only: URLs are stored in this app; websites are not loaded.</p>
+    </header>
+
+    <main class="app-main">
+        <!-- The browser "window": tabs, toolbar, page view and history -->
+        <div class="window">
+
+            <!-- Tab strip: one button per tab is added here by app.js -->
+            <section class="tab-bar" aria-label="Tabs">
+                <div id="tab-strip" class="tab-strip" role="tablist"></div>
+                <button type="button" id="new-tab-btn" class="new-tab-btn" title="Open a new blank tab">
+                    <span aria-hidden="true">+</span> New tab
+                </button>
+            </section>
+
+            <!-- Address / navigation bar.
+                 No "required" attribute: an empty Visit must reach Python so it can be rejected and logged. -->
+            <form id="nav-form" class="toolbar" novalidate>
+                <button type="button" id="back-btn" class="nav-btn nav-back" title="Back">
+                    <span aria-hidden="true">&larr;</span> Back
+                </button>
+                <button type="button" id="forward-btn" class="nav-btn nav-forward" title="Forward">
+                    Forward <span aria-hidden="true">&rarr;</span>
+                </button>
+                <div class="address">
+                    <label for="url-input" class="visually-hidden">URL</label>
+                    <input type="text" id="url-input" placeholder="Type a URL, e.g. github.com" autocomplete="off" spellcheck="false">
+                </div>
+                <button type="submit" id="visit-btn" class="visit-btn">Visit</button>
+            </form>
+
+            <p id="message" class="message" aria-live="polite"></p>
+
+            <!-- What the active tab is "showing" -->
+            <section class="viewport">
+                <div class="page-view">
+                    <p class="page-tab-label" id="active-tab-label"></p>
+                    <p id="current-host" class="current-host"></p>
+                    <p id="current-page" class="current-page"></p>
+                </div>
+                <div class="health">
+                    <h2>Consistency check</h2>
+                    <p id="consistency-status" class="status"></p>
+                    <ul id="consistency-errors" class="error-list"></ul>
+                </div>
+            </section>
+
+            <!-- History of the active tab, drawn as two physical stacks -->
+            <section class="history" aria-label="Current tab history">
+                <div class="pile pile-back">
+                    <h2>Back stack <span id="back-count" class="count"></span></h2>
+                    <ol id="back-stack" class="stack-list"></ol>
+                    <p class="pile-hint">Back takes the top page</p>
+                </div>
+
+                <div class="here">
+                    <h2>Current page</h2>
+                    <p id="history-current" class="history-current"></p>
+                </div>
+
+                <div class="pile pile-forward">
+                    <h2>Forward stack <span id="forward-count" class="count"></span></h2>
+                    <ol id="forward-stack" class="stack-list"></ol>
+                    <p class="pile-hint">Forward takes the top page</p>
+                </div>
+            </section>
+        </div>
+
+        <section class="log-panel">
+            <div class="log-head">
+                <h2>Action log</h2>
+                <p class="log-note">Every attempt, newest first. Consistency is checked after each one.</p>
+            </div>
+            <div class="log-wrapper">
+                <table class="log-table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Action</th>
+                            <th>Tab</th>
+                            <th>Input</th>
+                            <th>Result</th>
+                            <th>Success</th>
+                            <th>Consistency</th>
+                        </tr>
+                    </thead>
+                    <tbody id="log-body"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
