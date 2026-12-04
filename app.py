@@ -1,5 +1,5 @@
 """
-app.py - the Flask web server for the Browser History and Tab Cycle Engine.
+app.py - the Flask web server for TabPilot, a browser history simulator.
 
 Flask is only a thin "bridge" layer. It:
   - serves the HTML page,
