@@ -66,11 +66,17 @@ def malformed_body_response():
     return build_response(False, "invalid", "Request body must be a JSON object.", 400)
 
 
-# ----- page ---------------------------------------------------------------
+# ----- pages ----------------------------------------------------------------
 
 @app.route("/")
+def welcome():
+    """Show the animated introduction before opening the simulator."""
+    return render_template("welcome.html")
+
+
+@app.route("/app")
 def index():
-    """Serve the main page (templates/index.html)."""
+    """Serve the interactive browser simulator."""
     return render_template("index.html")
 
 
