@@ -1,6 +1,6 @@
-# Browser History and Tab Cycle Engine
+# TabPilot — Browser History Simulator
 
-A small local web app that **simulates** browser navigation: visiting pages, Back, Forward,
+**TabPilot** is a browser-state simulator that **models** navigation: visiting pages, Back, Forward,
 opening tabs, switching tabs and closing tabs. Every action is logged, and the state is checked for
 consistency after every action.
 
@@ -9,7 +9,7 @@ consistency after every action.
 
 ---
 
-## 1. Project in one minute
+## 1. TabPilot in one minute
 
 Each tab stores its own **current page**, **Back stack** and **Forward stack**.
 When the user visits a new page, the current page is pushed onto the Back stack and the
